@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MKBHAIYASTORE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:white;font-family:Arial}
+header{background:#ff9800;padding:22px;text-align:center;font-size:25px;font-weight:bold}
+.container{padding:18px;max-width:500px;margin:auto}
+.card{background:#19243b;padding:20px;border-radius:13px;margin:15px 0}
+h2,h3{color:#ffae00}
+input{width:100%;padding:13px;margin:8px 0;border:0;border-radius:7px}
+button{width:100%;padding:13px;background:#ff9800;border:0;border-radius:8px;font-weight:bold;margin-top:10px}
+.secondary{background:#354563;color:white}
+.hidden{display:none}
+small{color:#aaa}
+</style>
+</head>
+<body>
+<header>MKBHAIYASTORE</header>
+<div class="container">
+
+<div class="card" id="home">
+<h2>Welcome!</h2>
+<p>Create your account or login.</p>
+<button onclick="show('register')">CREATE NEW ACCOUNT</button>
+<button class="secondary" onclick="show('login')">LOGIN</button>
+</div>
+
+<div class="card hidden" id="register">
+<h2>New Registration</h2>
+<input id="regname" placeholder="Full Name">
+<input id="reguser" placeholder="Username">
+<input id="regpass" type="password" placeholder="Password">
+<button onclick="register()">CREATE ACCOUNT</button>
+<button class="secondary" onclick="show('home')">BACK</button>
+</div>
+
+<div class="card hidden" id="login">
+<h2>Login</h2>
+<input id="loginuser" placeholder="Username">
+<input id="loginpass" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<button class="secondary" onclick="show('home')">BACK</button>
+</div>
+
+<div class="card hidden" id="userpanel">
+<h2>User Dashboard</h2>
+<p id="welcome"></p>
+<p>Status: <b>Pending Admin Approval</b></p>
+<button onclick="logout()">LOGOUT</button>
+</div>
+
+<div class="card hidden" id="adminpanel">
+<h2>Admin Dashboard</h2>
+<p>Total Users: <span id="total">0</span></p>
+<div id="users"></div>
+<button onclick="logout()">LOGOUT</button>
+</div>
+
+<div class="card hidden" id="resellerpanel">
+<h2>Reseller Dashboard</h2>
+<p id="resellername"></p>
+<p>Balance: ₹0</p>
+<p>Orders: 0</p>
+<p>Welcome to MKBHAIYASTORE!</p>
+<button onclick="logout()">LOGOUT</button>
+</div>
+
+<p><small>Demo version. Real accounts and secure approval need a backend database.</small></p>
+</div>
+
+<script>
+let accounts=JSON.parse(localStorage.getItem("mkusers")||"[]");
+let current=null;
+
+function save(){
+ localStorage.setItem("mkusers",JSON.stringify(accounts));
+}
+function show(id){
+ document.querySelectorAll(".card").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+}
+function register(){
+ let name=document.getElementById("regname").value.trim();
+ let username=document.getElementById("reguser").value.trim();
+ let password=document.getElementById("regpass").value;
+ if(!name||!username||!password)return alert("Fill all fields");
+ if(username.toLowerCase()==="admin")return alert("Username unavailable");
+ if(accounts.some(x=>x.username.toLowerCase()===username.toLowerCase()))return alert("Username already exists");
+ accounts.push({name,username,password,approved:false});
+ save();
+ alert("Account created! You can now login.");
+ show("login");
+}
+function login(){
+ let u=document.getElementById("loginuser").value.trim();
+ let p=document.getElementById("loginpass").value;
+ if(u==="admin"&&p==="admin123"){
+  current={admin:true};
+  adminView();
+  return;
+ }
+ let user=accounts.find(x=>x.username===u&&x.password===p);
+ if(!user)return alert("Invalid login");
+ current=user;
+ if(user.approved){
+  document.getElementById("resellername").innerText="Welcome "+user.name;
+  show("resellerpanel");
+ }else{
+  document.getElementById("welcome").innerText="Welcome "+user.name;
+  show("userpanel");
+ }
+}
+function adminView(){
+ document.getElementById("total").innerText=accounts.length;
+ let html="";
+ accounts.forEach((u,i)=>{
+ html+=`<div class="card">
+ <b>${safe(u.name)}</b><br>
+ Username: ${safe(u.username)}<br>
+ Status: ${u.approved?"Approved":"Pending"}
+ ${u.approved?"":`<button onclick="approve(${i})">APPROVE RESELLER</button>`}
+ </div>`;
+ });
+ document.getElementById("users").innerHTML=html||"No users yet";
+ show("adminpanel");
+}
+function approve(i){
+ accounts[i].approved=true;
+ save();
+ adminView();
+}
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function logout(){
+ current=null;
+ show("home");
+}
+</script>
+</body>
+</html>
